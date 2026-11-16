@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "SavedCube": {
+      "title": "SavedCube",
+      "description": "A saved Rubik puzzle state with optional verified solution and metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "User-assigned title for this saved cube state."
+        },
+        "puzzleId": {
+          "type": "string",
+          "description": "Puzzle type identifier (e.g. cube_3x3, cube_2x2, cube_4x4, pyraminx, skewb)."
+        },
+        "dimension": {
+          "type": "integer",
+          "description": "Cube dimension N for NxN cubes or structural size."
+        },
+        "stateString": {
+          "type": "string",
+          "description": "Canonical serialized sticker/facelet state string."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["camera", "manual", "challenge", "import"],
+          "description": "How this state was acquired."
+        },
+        "solutionMoves": {
+          "type": "string",
+          "description": "Space-separated solution move sequence."
+        },
+        "solveMode": {
+          "type": "string",
+          "enum": ["optimal", "fast", "beginner", "none"],
+          "description": "Solver mode used to generate the solution."
+        },
+        "metric": {
+          "type": "string",
+          "enum": ["HTM", "QTM", "STM"],
+          "description": "Move counting metric."
+        },
+        "moveCount": {
+          "type": "integer",
+          "description": "Total moves in the solution under the selected metric."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the user starred this saved state."
+        },
+        "isVerified": {
+          "type": "boolean",
+          "description": "Whether the solution passed forward simulation verification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "puzzleId",
+        "dimension",
+        "stateString",
+        "source",
+        "solutionMoves",
+        "solveMode",
+        "metric",
+        "moveCount",
+        "isFavorite",
+        "isVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SolveRecord": {
+      "title": "SolveRecord",
+      "description": "A recorded speedcubing timer or challenge attempt.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "puzzleId": {
+          "type": "string",
+          "description": "Puzzle type identifier."
+        },
+        "dimension": {
+          "type": "integer",
+          "description": "Puzzle dimension."
+        },
+        "scramble": {
+          "type": "string",
+          "description": "Scramble sequence used for this attempt."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Recorded solve time in milliseconds."
+        },
+        "inspectionUsedMs": {
+          "type": "integer",
+          "description": "Inspection duration used in milliseconds."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["timer", "speed_challenge", "practice", "expert", "random_mix"],
+          "description": "Timer or challenge mode."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["very_easy", "easy", "medium", "hard", "very_hard", "expert", "random", "free"],
+          "description": "Challenge difficulty level."
+        },
+        "penalty": {
+          "type": "string",
+          "enum": ["none", "plus2", "dnf"],
+          "description": "WCA-style timing penalty."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the attempt was completed rather than abandoned."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the user marked this solve as a favorite."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "puzzleId",
+        "dimension",
+        "scramble",
+        "durationMs",
+        "inspectionUsedMs",
+        "mode",
+        "difficulty",
+        "penalty",
+        "completed",
+        "isFavorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LearningProgress": {
+      "title": "LearningProgress",
+      "description": "Tracks user completion and quiz mastery for each course lesson or algorithm.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Unique identifier of the lesson or algorithm."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the lesson is completed."
+        },
+        "practiceCount": {
+          "type": "integer",
+          "description": "Number of practice repetitions."
+        },
+        "bestQuizScore": {
+          "type": "integer",
+          "description": "Best quiz score (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "lessonId",
+        "completed",
+        "practiceCount",
+        "bestQuizScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Cloud-synced user preferences and speedcubing goals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "syncEnabled": {
+          "type": "boolean",
+          "description": "Whether cloud sync is enabled."
+        },
+        "inspectionSeconds": {
+          "type": "integer",
+          "description": "WCA inspection timer duration (0, 8, or 15 seconds)."
+        },
+        "preferredMetric": {
+          "type": "string",
+          "enum": ["HTM", "QTM"],
+          "description": "Default turn metric."
+        },
+        "targetTimeMs": {
+          "type": "integer",
+          "description": "User's target 3x3 solve time in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "userId",
+        "syncEnabled",
+        "inspectionSeconds",
+        "preferredMetric",
+        "targetTimeMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/saved_cubes/{cubeId}": {
+      "schema": {
+        "$ref": "#/entities/SavedCube"
+      },
+      "description": "User-owned saved Rubik states and verified solutions."
+    },
+    "/users/{userId}/solve_records/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/SolveRecord"
+      },
+      "description": "User-owned speedcubing timer and challenge records."
+    },
+    "/users/{userId}/learning_progress/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/LearningProgress"
+      },
+      "description": "User-owned lesson and algorithm practice progress."
+    },
+    "/users/{userId}/preferences/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "User-owned preferences and training targets."
+    }
+  }
+}

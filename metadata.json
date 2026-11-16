@@ -1,0 +1,6 @@
+{
+  "name": "Rubik Master",
+  "description": "Ứng dụng Android quét, phân tích, giải, mô phỏng 3D và luyện tập Rubik toàn diện.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

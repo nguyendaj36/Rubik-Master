@@ -1,0 +1,205 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSavedCube(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.puzzleId is string && data.puzzleId.size() >= 1 && data.puzzleId.size() <= 40 &&
+             data.dimension is int && data.dimension >= 1 && data.dimension <= 20 &&
+             data.stateString is string && data.stateString.size() >= 1 && data.stateString.size() <= 2500 &&
+             data.source in ['camera', 'manual', 'challenge', 'import'] &&
+             data.solutionMoves is string && data.solutionMoves.size() <= 4000 &&
+             data.solveMode in ['optimal', 'fast', 'beginner', 'none'] &&
+             data.metric in ['HTM', 'QTM', 'STM'] &&
+             data.moveCount is int && data.moveCount >= 0 && data.moveCount <= 5000 &&
+             data.isFavorite is bool &&
+             data.isVerified is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSolveRecord(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.puzzleId is string && data.puzzleId.size() >= 1 && data.puzzleId.size() <= 40 &&
+             data.dimension is int && data.dimension >= 1 && data.dimension <= 20 &&
+             data.scramble is string && data.scramble.size() <= 1000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 36000000 &&
+             data.inspectionUsedMs is int && data.inspectionUsedMs >= 0 && data.inspectionUsedMs <= 600000 &&
+             data.mode in ['timer', 'speed_challenge', 'practice', 'expert', 'random_mix'] &&
+             data.difficulty in ['very_easy', 'easy', 'medium', 'hard', 'very_hard', 'expert', 'random', 'free'] &&
+             data.penalty in ['none', 'plus2', 'dnf'] &&
+             data.completed is bool &&
+             data.isFavorite is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLearningProgress(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 64 &&
+             data.completed is bool &&
+             data.practiceCount is int && data.practiceCount >= 0 && data.practiceCount <= 100000 &&
+             data.bestQuizScore is int && data.bestQuizScore >= 0 && data.bestQuizScore <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserSettings(data, uid) {
+      return data.userId is string && data.userId == uid &&
+             data.syncEnabled is bool &&
+             data.inspectionSeconds is int && data.inspectionSeconds >= 0 && data.inspectionSeconds <= 60 &&
+             data.preferredMetric in ['HTM', 'QTM'] &&
+             data.targetTimeMs is int && data.targetTimeMs >= 1000 && data.targetTimeMs <= 3600000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /saved_cubes/{cubeId} {
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(cubeId);
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(cubeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'puzzleId', 'dimension', 'stateString',
+                           'source', 'solutionMoves', 'solveMode', 'metric',
+                           'moveCount', 'isFavorite', 'isVerified', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'puzzleId', 'dimension', 'stateString',
+                           'source', 'solutionMoves', 'solveMode', 'metric',
+                           'moveCount', 'isFavorite', 'isVerified', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSavedCube(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(cubeId) &&
+                         isValidSavedCube(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'isFavorite', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['solutionMoves', 'solveMode', 'metric', 'moveCount', 'isVerified', 'updatedAt'])
+                         );
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(cubeId);
+      }
+
+      match /solve_records/{recordId} {
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(recordId);
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'puzzleId', 'dimension', 'scramble',
+                           'durationMs', 'inspectionUsedMs', 'mode', 'difficulty',
+                           'penalty', 'completed', 'isFavorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'puzzleId', 'dimension', 'scramble',
+                           'durationMs', 'inspectionUsedMs', 'mode', 'difficulty',
+                           'penalty', 'completed', 'isFavorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSolveRecord(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(recordId) &&
+                         isValidSolveRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['penalty', 'isFavorite', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(recordId);
+      }
+
+      match /learning_progress/{lessonId} {
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(lessonId);
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(lessonId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'lessonId', 'completed', 'practiceCount',
+                           'bestQuizScore', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'lessonId', 'completed', 'practiceCount',
+                           'bestQuizScore', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLearningProgress(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(lessonId) &&
+                         isValidLearningProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().lessonId == existing().lessonId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'practiceCount', 'bestQuizScore', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(lessonId);
+      }
+
+      match /preferences/{docId} {
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(docId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'syncEnabled', 'inspectionSeconds',
+                           'preferredMetric', 'targetTimeMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'syncEnabled', 'inspectionSeconds',
+                           'preferredMetric', 'targetTimeMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUserSettings(incoming(), userId);
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(docId) &&
+                         isValidUserSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'syncEnabled', 'inspectionSeconds', 'preferredMetric', 'targetTimeMs', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(docId);
+      }
+    }
+  }
+}
